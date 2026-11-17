@@ -1,155 +1,192 @@
-<div align="center">
+<h1 align="center">
+  <img src="build/icon.png" alt="" width="112"><br>
+  Ai Quota Overlay
+</h1>
 
-<img src="build/icon.png" width="96" alt="Ai Quota Overlay icon">
+<p align="center">
+  Tiny always-on-top rings that show how much of your Claude, Codex, Cursor and Copilot quota is left, and when it resets.
+</p>
 
-# Ai Quota Overlay
+<p align="center">
+  <a href="https://github.com/artmasster/ai_quota_overlay/releases/latest"><img alt="Download the latest release" src="https://img.shields.io/github/v/release/artmasster/ai_quota_overlay?style=for-the-badge&label=Download&color=10a37f"></a>
+</p>
 
-**วงล้อเล็กๆ ลอยบนจอ บอกว่าโควต้า Claude · Codex · Cursor · Copilot เหลือเท่าไหร่ และจะรีเซ็ตเมื่อไหร่**
+<p align="center">
+  <img alt="Windows, macOS and Linux" src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-a5b4fc">
+  <img alt="Made with Rust" src="https://img.shields.io/badge/Made%20with-Rust-dea584">
+  <a href="https://github.com/artmasster/ai_quota_overlay/releases"><img alt="Total downloads" src="https://img.shields.io/github/downloads/artmasster/ai_quota_overlay/total?label=Downloads&color=d97757"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/License-MIT-blue"></a>
+</p>
 
-*Tiny always-on-top rings showing how much of your Claude, Codex, Cursor and Copilot quota is left.*
+<p align="center">
+  <b>English</b> · <a href="docs/README.th.md">ไทย</a>
+</p>
 
-[![Release](https://img.shields.io/github/v/release/artmasster/ai_quota_overlay?style=flat-square&color=10a37f)](https://github.com/artmasster/ai_quota_overlay/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/artmasster/ai_quota_overlay/total?style=flat-square&color=d97757)](https://github.com/artmasster/ai_quota_overlay/releases)
-![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-a5b4fc?style=flat-square)
-![Rust](https://img.shields.io/badge/made%20with-Rust-dea584?style=flat-square)
-[![License](https://img.shields.io/github/license/artmasster/ai_quota_overlay?style=flat-square)](LICENSE)
+<p align="center">
+  <img src="docs/images/banner.webp" alt="A small dark floating panel with four quota rings, each with a little face, above a cozy desk" width="900">
+</p>
 
-<img src="docs/hero.png" width="520" alt="Two Claude accounts, Codex, Cursor and Copilot on the overlay, one account's detail open">
-
-**[📥 ดาวน์โหลด](#-ดาวน์โหลด)** · [🔑 เริ่มใช้](#-เริ่มใช้) · [🖱️ วิธีใช้](#️-วิธีใช้) · [❓ แก้ปัญหา](#-แก้ปัญหา) · [📝 มีอะไรใหม่](#-มีอะไรใหม่)
-
-</div>
-
----
-
-## ✨ ทำอะไรได้
-
-- 🟢 **วงละรอบโควต้า** บอก % ที่เหลือ (เขียว > 50% · เหลือง > 20% · แดง) และเวลาก่อนรีเซ็ต `35m` `2h` `4.3d`
-- 🔑 **login ในแอปได้เลย** ผ่านหน้าเว็บของแต่ละเจ้า ไม่ต้องลง CLI · **หลายบัญชีต่อบริการ** เช่น Claude 2 บัญชี
-- 👆 **คลิกที่วง** ดูรายละเอียด: ใช้ไปเท่าไหร่ รีเซ็ตกี่โมง เครดิตที่เหลือ
-- ⏱️ **วงเล็กด้านใน** คือเวลาที่เหลือของรอบ เทียบกับโควต้าที่เหลือ (วงนอก) บอกเลยว่าใช้เร็วไปหรือเหลือเผื่อกี่ %
-- ☑️ **เลือกได้** ว่าบัญชีไหน รอบไหน (5 ชม. / 7 วัน / Opus / รอบบิล …) ขึ้นบนกล่อง · ลากเรียงลำดับบัญชีได้
-- 🖱️ **วางตรงไหนก็ได้** ทุกจอ · แนวนอน / แนวตั้ง · 3 ขนาด · ปรับความทึบ · ลอยบนสุดแต่ไม่แย่ง focus
-- ⚡ **อัปเดตไวแต่ไม่รัว** เช็คทุก 1 นาที (Claude / Copilot ทุก 5 นาที) โดน 429 ก็ยังโชว์ตัวเลขล่าสุด
-- 📶 สถานะอินเทอร์เน็ต *(ไม่บังคับ)* · ⬆️ อัปเดตในแอป · 🌐 English / ไทย
-- 🪶 **เบามาก** เขียนด้วย Rust: ตัวติดตั้ง ~1.7 MB · 1 process · RAM ~25 MB (เวอร์ชัน Electron เดิม 94 MB / ~400 MB)
-
-## 📥 ดาวน์โหลด
-
-ที่ **[Releases ล่าสุด](https://github.com/artmasster/ai_quota_overlay/releases/latest)**
-
-| ระบบ | ไฟล์ | อัปเดตในแอป |
-|---|---|---|
-| 🪟 **Windows 10 / 11** | `AiQuotaOverlay-x.y.z-win-x64-setup.exe` (sign แล้ว ไม่ต้องใช้ admin) | ✅ อัตโนมัติ |
-| 🍎 **macOS** Apple Silicon / Intel | `…-mac-arm64.dmg` / `…-mac-x64.dmg` | ↗️ เปิดหน้าดาวน์โหลด |
-| 🐧 **Linux** | `…-linux-x86_64.AppImage` / `…-linux-amd64.deb` | ✅ AppImage · ✋ `.deb` ลงทับเอง |
-
-<details>
-<summary><b>macOS / Linux เปิดครั้งแรกแล้วโดนเตือน?</b></summary>
-
-- **macOS** (ยังไม่ได้ sign): ลากแอปไปไว้ใน Applications แล้วรัน `xattr -cr "/Applications/Ai Quota Overlay.app"` ครั้งเดียว หรือคลิกขวา → **Open**
-- **Linux AppImage**: `chmod +x AiQuotaOverlay-*.AppImage` ก่อน (หน้าต่างโปร่งใสต้องมี compositor · Wayland ใช้ผ่าน XWayland)
-</details>
-
-## 🔑 เริ่มใช้
-
-คลิกขวาที่กล่อง (หรือ `⋯`) เพื่อเปิดหน้าแอป → หมวด **บริการ** → กด **+ Claude** / **+ Codex** / **+ Cursor** / **+ Copilot** แล้ว login ในเบราว์เซอร์ เสร็จแล้วขึ้นบนกล่องเลย กดซ้ำเพื่อเพิ่มบัญชีถัดไป
-
-| บริการ | login ด้วย | นับอะไร |
-|---|---|---|
-| <img src="https://img.shields.io/badge/-Claude-d97757?style=flat-square"> | บัญชี claude.ai (Pro / Max / Team) | รอบ 5 ชม. · 7 วัน · Opus · Sonnet |
-| <img src="https://img.shields.io/badge/-Codex-10a37f?style=flat-square"> | บัญชี ChatGPT | รอบ 5 ชม. · 7 วัน · เครดิต |
-| <img src="https://img.shields.io/badge/-Cursor-a5b4fc?style=flat-square"> | บัญชี Cursor | รอบบิล |
-| <img src="https://img.shields.io/badge/-Copilot-58a6ff?style=flat-square"> | บัญชี GitHub (แอปคัดลอกโค้ดให้ วางในหน้า GitHub) | premium requests รายเดือน |
-
-<p align="center"><img src="docs/settings-th.png" width="820" alt="หน้าแอป"></p>
-
-<details>
-<summary><b>หน้าแอปภาษาอังกฤษ</b></summary>
-<p align="center"><img src="docs/settings-en.png" width="820" alt="App window (English)"></p>
-</details>
-
-> [!NOTE]
-> token เก็บไว้ในเครื่องนี้เท่านั้น (`accounts.json`) และส่งไปแค่เซิร์ฟเวอร์ของเจ้าของบริการเอง ไม่มีเซิร์ฟเวอร์กลาง
-> การ login ใช้ช่องทางเดียวกับแอปของแต่ละเจ้า (Claude Code, Codex CLI, Cursor, Copilot) และตัวเลขมาจาก API ภายในที่ไม่ได้เปิดเป็นทางการ ถ้าเจ้าของเปลี่ยนอะไร วงจะขึ้น `!` จนกว่าจะอัปเดตแอป
-
-## 🖱️ วิธีใช้
-
-| ทำอะไร | ผล |
-|---|---|
-| **คลิกที่วง** | ดูรายละเอียด (คลิกด้านนอกเพื่อปิด) |
-| **คลิกขวา** ที่กล่อง · `⋯` · ไอคอน tray | เปิดหน้าแอป |
-| **ลาก** กล่อง | ย้ายตำแหน่ง (จำไว้ให้) |
-| **ดับเบิลคลิก** พื้นที่ว่าง | เช็คทุกบัญชีเดี๋ยวนี้ |
-| **ลากการ์ดบัญชี** ในหน้าแอป | เรียงลำดับบนกล่องใหม่ |
-| <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Q</kbd> | ซ่อน / แสดงกล่อง |
+Coding assistants share out their usage in windows: five hours, seven days, a billing month. Ai Quota Overlay keeps one small
+ring per window on your screen, so you can see how much is left and how long until it fills up again without opening a single web page.
 
 <table>
-<tr>
-<td align="center"><b>แนวตั้ง</b><br><img src="docs/vertical.png" width="300"></td>
-<td align="center"><b>หลุดเน็ต</b><br><img src="docs/offline.png" width="300"><br><br><b>ยังไม่มีบัญชี</b><br><img src="docs/empty.png" width="90"></td>
-</tr>
-<tr>
-<td align="center"><b>login หมดอายุ</b><br><img src="docs/error.png" width="300"></td>
-<td align="center"><b>มีอัปเดต</b><br><img src="docs/update.png" width="300"></td>
-</tr>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/images/feature-overlay.webp" alt="" width="140"><br>
+      <b>Always in sight</b><br>
+      Floats above other windows on any monitor, without stealing focus.
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/images/feature-accounts.webp" alt="" width="140"><br>
+      <b>Sign in inside the app</b><br>
+      No CLI needed, and several accounts per service.
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/images/feature-light.webp" alt="" width="140"><br>
+      <b>Very light</b><br>
+      Written in Rust: a ~1.7 MB installer, one process, ~25 MB of RAM.
+    </td>
+  </tr>
 </table>
 
-## ❓ แก้ปัญหา
+<p align="center">
+  <img src="docs/hero.png" alt="Two Claude accounts, Codex, Cursor and Copilot on the overlay, with one account's detail open" width="560">
+</p>
 
-| อาการ | ทำไง |
-|---|---|
-| วงขึ้น `!` | คลิกที่วงอ่านสาเหตุ · login หมดอายุให้กด **login** ที่บัญชีนั้นในหน้าแอป |
-| ขึ้น "รอเช็คใหม่" | เซิร์ฟเวอร์ขอให้รอ (429) ตัวเลขล่าสุดยังอยู่ เดี๋ยวแอปลองใหม่เอง |
-| เพิ่มบัญชีที่ 2 แล้วได้บัญชีเดิม | ออกจากระบบในเว็บนั้นก่อน หรือกด **คัดลอกลิงก์** ไปเปิดในหน้าต่างส่วนตัว |
-| login Codex: พอร์ต 1455 ถูกใช้อยู่ | ปิด `codex login` ที่ค้างอยู่ก่อน |
-| หากล่องไม่เจอ | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Q</kbd> หรือหน้าแอป → **กลับไปมุมจอ** |
-| ไม่ขึ้นทับเกม | ใช้โหมด Borderless / Windowed (Exclusive fullscreen ไม่มี overlay ไหนขึ้นได้) |
+## Download
 
-ถอนการติดตั้ง: Windows → **Settings → Apps** · macOS ลบแอป · Linux ลบ AppImage หรือ `sudo apt remove ai-quota-overlay`
-ข้อมูลอยู่ที่ `%APPDATA%\Ai Quota Overlay` · `~/Library/Application Support/Ai Quota Overlay` · `~/.config/Ai Quota Overlay`
+**[Download the latest version from the Releases page](https://github.com/artmasster/ai_quota_overlay/releases/latest)**
 
-## 📝 มีอะไรใหม่
-
-**2.1.2**
-- แก้แถวรีเซ็ตในหน้ารายละเอียดที่ตัวหนังสือซ้อนกันเมื่อข้อความยาว
-
-**2.1.1**
-- หน้ารายละเอียดมี **วงเล็กด้านใน** บอกเวลาที่เหลือจนถึงรีเซ็ต เทียบกับโควต้าที่เหลือได้ทันทีว่า "เร็วไป" หรือ "เหลือเผื่อ" กี่ %
-
-**2.1.0**
-- **login ในแอปได้เลย** ไม่ต้องลง CLI · **หลายบัญชีต่อบริการ** ชื่อบัญชีกำกับใต้ชื่อบริการ · ลากเรียงลำดับได้
-- เพิ่ม **GitHub Copilot**
-- ไม่อ่าน login ของ Claude Code / Codex CLI / แอป Cursor ในเครื่องแล้ว: **อัปเดตแล้ว login ในแอปใหม่ครั้งเดียว**
-- Claude / Copilot เช็คทุก 5 นาที ไม่โดน 429 ถี่ๆ · โดนแล้วขึ้น "รอเช็คใหม่" แทน "ผิดพลาด"
-- แก้กรอบขาวที่แวบขึ้นบนกล่องทุกนาที · สวิตช์ไม่เด้งกลับตอนปิด · แท็บเลือกเลื่อนนุ่ม
-
-**2.0.x** เขียนใหม่ด้วย Rust (เล็กลงจาก 94 MB เหลือ 1.5 MB) · 3 ขนาดกล่อง · เก็บตัวเลขล่าสุดไว้ตอนเช็คไม่ผ่าน · หน้าแอป 16:9 ลื่นขึ้น
-ทุกเวอร์ชัน: [Releases](https://github.com/artmasster/ai_quota_overlay/releases)
+| System | File | Updates inside the app |
+|---|---|---|
+| 🪟 **Windows 10 / 11** | `AiQuotaOverlay-x.y.z-win-x64-setup.exe` (signed, no admin needed) | ✅ Automatic |
+| 🍎 **macOS** Apple Silicon / Intel | `…-mac-arm64.dmg` / `…-mac-x64.dmg` | ↗️ Opens the download page |
+| 🐧 **Linux** | `…-linux-x86_64.AppImage` / `…-linux-amd64.deb` | ✅ AppImage · ✋ install the `.deb` over the old one |
 
 <details>
-<summary><b>🛠️ พัฒนา</b></summary>
+<summary><b>A warning on first start on macOS or Linux?</b></summary>
 
-ต้องมีแค่ [Rust](https://rustup.rs) (Windows: MSVC หรือ `stable-x86_64-pc-windows-gnu` + [WinLibs](https://winlibs.com) · macOS: Xcode CLT · Linux: `build-essential`)
+- **macOS** (not signed yet): drag the app into Applications, then run `xattr -cr "/Applications/Ai Quota Overlay.app"` once, or right-click the app → **Open**
+- **Linux AppImage**: run `chmod +x AiQuotaOverlay-*.AppImage` first. Transparent windows need a compositor; on Wayland it runs through XWayland
+</details>
+
+## Get started
+
+Right-click the overlay (or click `⋯`) to open the app window → **Services** → press **+ Claude**, **+ Codex**, **+ Cursor** or **+ Copilot**
+and sign in in your browser. The rings appear as soon as you are done. Press the same button again to add another account.
+
+| Service | Sign in with | What it counts |
+|---|---|---|
+| <img alt="Claude" src="https://img.shields.io/badge/-Claude-d97757?style=flat-square"> | A claude.ai account (Pro / Max / Team) | 5-hour · 7-day · Opus · Sonnet windows |
+| <img alt="Codex" src="https://img.shields.io/badge/-Codex-10a37f?style=flat-square"> | A ChatGPT account | 5-hour · 7-day windows · credits |
+| <img alt="Cursor" src="https://img.shields.io/badge/-Cursor-a5b4fc?style=flat-square"> | A Cursor account | The billing period |
+| <img alt="Copilot" src="https://img.shields.io/badge/-Copilot-58a6ff?style=flat-square"> | A GitHub account (the app copies the code for you; paste it on GitHub's page) | Monthly premium requests |
+
+<p align="center">
+  <img src="docs/settings-en.png" alt="The app window: services, accounts and overlay settings" width="820">
+</p>
+
+## Reading the rings
+
+- 🟢 **One ring per window** shows the percentage left: green above 50%, yellow above 20%, red below that. Under it is the time until it resets: `35m` `2h` `4.3d`
+- 👆 **Click a ring** for the details: how much is used, when it resets, credits left
+- ⏱️ **The small inner ring** in the details is the time left in the window. Put it next to the quota left (the outer ring) and you can see at once whether you are using it too fast, or how much you have to spare
+- ☑️ **Choose** which accounts and which windows (5 hours / 7 days / Opus / billing period …) appear on the overlay · drag accounts to reorder them
+- 🖱️ **Put it anywhere**, on any monitor · horizontal or vertical · 3 sizes · adjustable opacity
+- ⚡ **Fresh but polite**: checks every minute (Claude and Copilot every 5 minutes). When a service says "too many requests", the last numbers stay up
+- 📶 Internet status *(optional)* · ⬆️ updates inside the app · 🌐 English / ไทย
+
+## How to use it
+
+| Do this | Result |
+|---|---|
+| **Click a ring** | Shows the details (click outside to close) |
+| **Right-click** the overlay · `⋯` · the tray icon | Opens the app window |
+| **Drag** the overlay | Moves it (the place is remembered) |
+| **Double-click** an empty spot | Checks every account right now |
+| **Drag an account card** in the app window | Changes the order on the overlay |
+| <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Q</kbd> | Hides / shows the overlay |
+
+<table>
+  <tr>
+    <td align="center"><b>Vertical</b><br><img src="docs/vertical.png" alt="" width="300"></td>
+    <td align="center"><b>Offline</b><br><img src="docs/offline.png" alt="" width="300"><br><br><b>No account yet</b><br><img src="docs/empty.png" alt="" width="90"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Sign-in expired</b><br><img src="docs/error.png" alt="" width="300"></td>
+    <td align="center"><b>Update available</b><br><img src="docs/update.png" alt="" width="300"></td>
+  </tr>
+</table>
+
+## Where your sign-in goes
+
+<p align="center">
+  <img src="docs/images/how-it-works.svg" alt="You sign in once in the browser; Ai Quota Overlay keeps the tokens on this computer and asks each provider's own servers directly, with no server in between" width="900">
+</p>
+
+Tokens are kept on this computer only (`accounts.json`) and are sent only to the servers of the service they belong to. There is no server of ours in between.
+
+> [!NOTE]
+> Signing in uses the same route as each provider's own tools (Claude Code, Codex CLI, Cursor, Copilot), and the numbers come from
+> internal APIs that are not officially published. If a provider changes something, the ring shows `!` until the app is updated.
+
+## Troubleshooting
+
+| Problem | What to do |
+|---|---|
+| A ring shows `!` | Click it to read why · if the sign-in expired, press **Sign in** on that account in the app window |
+| It says **Waiting to check again** | The service asked us to wait (429). The last numbers stay up and the app tries again by itself |
+| Adding a second account gave the first one again | Sign out on that website first, or press **Copy link** and open it in a private window |
+| Codex sign-in: port 1455 is in use | Close any `codex login` that is still running |
+| The overlay is lost | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Q</kbd>, or in the app window → **Snap to corner** |
+| It does not show over a game | Use Borderless or Windowed mode (no overlay can appear over exclusive fullscreen) |
+
+Uninstall: Windows → **Settings → Apps** · macOS: delete the app · Linux: delete the AppImage or `sudo apt remove ai-quota-overlay`
+Data lives in `%APPDATA%\Ai Quota Overlay` · `~/Library/Application Support/Ai Quota Overlay` · `~/.config/Ai Quota Overlay`
+
+## What's new
+
+**2.1.2**
+- Fixed the reset row in the details running its two sides together when the text is long
+
+**2.1.1**
+- The details have a **small inner ring** for the time left until the reset, so you can see at once whether you are using it "too fast" or how much you have to spare
+
+**2.1.0**
+- **Sign in inside the app**, no CLI needed · **several accounts per service**, named under the service · drag to reorder
+- Added **GitHub Copilot**
+- Sign-ins from Claude Code / Codex CLI / the Cursor app on this computer are no longer read: **after updating, sign in once again inside the app**
+- Claude and Copilot are checked every 5 minutes so they do not hit 429 so often · when they do, the ring says **Waiting to check again** instead of "error"
+- Fixed a white frame that flashed on the overlay every minute · switches no longer bounce back when turned off · the tab pill slides smoothly
+
+**2.0.x** Rewritten in Rust (from 94 MB down to 1.5 MB) · 3 overlay sizes · keeps the last numbers while checks fail · a smoother 16:9 app window
+
+Every version: [Releases](https://github.com/artmasster/ai_quota_overlay/releases)
+
+<details>
+<summary><b>Development</b></summary>
+
+All you need is [Rust](https://rustup.rs) (Windows: MSVC, or `stable-x86_64-pc-windows-gnu` + [WinLibs](https://winlibs.com) · macOS: Xcode CLT · Linux: `build-essential`).
 
 ```bash
 git clone https://github.com/artmasster/ai_quota_overlay.git && cd ai_quota_overlay
 cargo run
 ```
 
-| คำสั่ง / ตัวแปร | ทำอะไร |
+| Command / variable | What it does |
 |---|---|
-| `cargo test` | เทสต์ (ไม่ใช้เน็ต ไม่ใช้ login จริง) |
-| `cargo run -- --screenshots docs` | ถ่ายภาพใน README ใหม่จากข้อมูลจำลอง (`AQO_SHOT_EXTRA=1` ได้ทุกสถานะ + จับเวลาแอนิเมชัน) |
-| `QUOTA_OVERLAY_DATA_DIR=<โฟลเดอร์>` | เก็บ settings / บัญชีที่อื่น ไม่ทับของจริง |
-| `QUOTA_OVERLAY_LOG_REQUESTS=<ไฟล์>` · `QUOTA_OVERLAY_LOG_FRAMES=<ไฟล์>` | บันทึก URL ที่เรียก (ไม่มี token) · เวลาวาดแต่ละเฟรม |
-| `QUOTA_OVERLAY_FAKE_429=claude:90` · `QUOTA_OVERLAY_FAKE_UPDATE=9.9.0` | จำลอง 429 · จำลองว่ามีอัปเดต |
+| `cargo test` | Tests (no network, no real sign-ins) |
+| `cargo run -- --screenshots docs` | Retakes the README screenshots from demo data (`AQO_SHOT_EXTRA=1` adds every state and animation timings) |
+| `python docs/images/make-diagram.py` | Redraws the "where your sign-in goes" diagram in every README language |
+| `QUOTA_OVERLAY_DATA_DIR=<folder>` | Keeps settings and accounts somewhere else, away from the real ones |
+| `QUOTA_OVERLAY_LOG_REQUESTS=<file>` · `QUOTA_OVERLAY_LOG_FRAMES=<file>` | Logs the URLs called (no tokens) · the time each frame took to draw |
+| `QUOTA_OVERLAY_FAKE_429=claude:90` · `QUOTA_OVERLAY_FAKE_UPDATE=9.9.0` | Fakes a 429 · fakes an available update |
 
-โค้ด: [`src/app.rs`](src/app.rs) จังหวะเช็ค ตำแหน่ง แอนิเมชัน · [`src/quota/`](src/quota) ดึงโควต้า + login (`login.rs`) + บัญชี (`store.rs`) · [`src/ui/`](src/ui) วาดเองด้วย tiny-skia + cosmic-text · [`src/platform/`](src/platform) Win32 / winit
+Code: [`src/app.rs`](src/app.rs) check timing, placement, animation · [`src/quota/`](src/quota) fetching quotas + sign-in (`login.rs`) + accounts (`store.rs`) · [`src/ui/`](src/ui) drawn by hand with tiny-skia + cosmic-text · [`src/platform/`](src/platform) Win32 / winit
 
-**ออก release:** แก้ `version` ใน `Cargo.toml` → push tag `v<version>` (Actions สร้าง draft ที่มี macOS / Linux) → `pwsh scripts/release-windows.ps1 -Publish` (sign ตัว Windows บนเครื่อง Siam แล้ว publish)
+**Releasing:** change `version` in `Cargo.toml` → push the tag `v<version>` (Actions makes a draft with macOS / Linux) → `pwsh scripts/release-windows.ps1 -Publish` (signs the Windows build on the Siam machine and publishes)
 </details>
 
-## 📄 License
+## License
 
-[MIT](LICENSE) © artmasster
+[MIT](LICENSE) © artmasster. Ai Quota Overlay is an independent project and is not affiliated with or endorsed by Anthropic, OpenAI, Anysphere or GitHub.
