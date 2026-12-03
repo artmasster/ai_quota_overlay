@@ -111,9 +111,9 @@ impl Fonts {
                 .letter_spacing(if st.size > 0.0 { st.ls / st.size } else { 0.0 })
                 .font_features(feats);
             let mut buf = Buffer::new(&mut self.fs, Metrics::new(st.size, st.lh.max(1.0)));
-            buf.set_wrap(&mut self.fs, if max_w.is_some() { Wrap::WordOrGlyph } else { Wrap::None });
-            buf.set_size(&mut self.fs, max_w, None);
-            buf.set_text(&mut self.fs, text, &attrs, Shaping::Advanced);
+            buf.set_wrap(if max_w.is_some() { Wrap::WordOrGlyph } else { Wrap::None });
+            buf.set_size(max_w, None);
+            buf.set_text(text, &attrs, Shaping::Advanced, None);
             buf.shape_until_scroll(&mut self.fs, false);
             self.shaped.insert(key.clone(), buf);
         }
@@ -292,7 +292,7 @@ fn div255(v: u32) -> u32 {
 fn family_metrics(fs: &mut FontSystem, family: &str) -> (f32, f32) {
     let query = fontdb::Query { families: &[Family::Name(family)], weight: fontdb::Weight(400), ..Default::default() };
     let id = fs.db().query(&query);
-    if let Some(font) = id.and_then(|id| fs.get_font(id)) {
+    if let Some(font) = id.and_then(|id| fs.get_font(id, fontdb::Weight(400))) {
         let m = font.as_swash().metrics(&[]);
         let upm = m.units_per_em as f32;
         if upm > 0.0 {

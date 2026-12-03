@@ -212,7 +212,7 @@ pub(crate) fn write_json_atomic(file: &Path, data: &Value) -> std::io::Result<()
 /// `n` bytes from the system's random source.
 pub(crate) fn random(n: usize) -> Vec<u8> {
     let mut b = vec![0u8; n];
-    getrandom::getrandom(&mut b).expect("system random source");
+    getrandom::fill(&mut b).expect("system random source");
     b
 }
 

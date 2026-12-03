@@ -27,6 +27,7 @@ use windows::Win32::System::Threading::{
     CreateMutexW, CreateWaitableTimerExW, ReleaseMutex, SetWaitableTimer, WaitForSingleObject, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,
     INFINITE, TIMER_ALL_ACCESS,
 };
+use windows::Win32::UI::Accessibility::{SetWinEventHook, HWINEVENTHOOK};
 use windows::Win32::UI::Controls::{
     InitCommonControlsEx, ICC_WIN95_CLASSES, INITCOMMONCONTROLSEX, MARGINS, TTTOOLINFOW, TOOLTIPS_CLASSW, TTF_IDISHWND, TTF_SUBCLASS,
     TTM_ADDTOOLW, TTM_POP, TTM_SETMAXTIPWIDTH, TTM_UPDATETIPTEXTW, TTS_ALWAYSTIP, TTS_NOPREFIX, WM_MOUSELEAVE,
@@ -50,6 +51,9 @@ const WM_WAKE: u32 = WM_APP + 1;
 const WM_TRAY: u32 = WM_APP + 2;
 const WM_SECOND: u32 = WM_APP + 3;
 const TIMER_ID: usize = 1;
+/// Checks that the overlay is still above ordinary windows (see `keep_on_top`).
+const TOPMOST_TIMER_ID: usize = 2;
+const TOPMOST_CHECK_MS: u32 = 2000;
 const HOTKEY_ID: i32 = 1;
 const RUN_KEY: PCWSTR = w!("Software\\Microsoft\\Windows\\CurrentVersion\\Run");
 const RUN_NAME: PCWSTR = w!("Ai Quota Overlay");
@@ -916,6 +920,50 @@ fn make_icon(size: u32) -> HICON {
     }
 }
 
+/// Puts the card, panel and toast back above ordinary windows when Windows has let them slip under.
+///
+/// After the overlay has been up for a long time Windows can leave a window that still has WS_EX_TOPMOST in
+/// the ordinary band, under the window in front (seen 2026-12-03 after days of uptime: the card sat under
+/// a maximized Claude window). Nothing in the app changes z-order after showing, so it stayed there. In
+/// the right order every window above a topmost one is topmost too, so the overlay has slipped when any window
+/// above it is not; a correct order is left alone (no fight with other always-on-top windows). The whole chain
+/// above is walked, not just the next window: that one is usually the card's own tooltip, which is topmost and
+/// travels with the card even when both have slipped (seen 2026-12-03). The chain is only the topmost band, a
+/// few dozen windows, while the order is right.
+fn keep_on_top() {
+    for k in [WinKind::Card, WinKind::Panel, WinKind::Toast] {
+        if !VISIBLE.with(|v| v[idx(k)].get()) {
+            continue;
+        }
+        let Some(h) = hwnd(k) else { continue };
+        unsafe {
+            let topmost = |w: HWND| GetWindowLongW(w, GWL_EXSTYLE) as u32 & WS_EX_TOPMOST.0 != 0;
+            let mut slipped = !topmost(h);
+            let mut w = h;
+            for _ in 0..4096 {
+                if slipped {
+                    break;
+                }
+                match GetWindow(w, GW_HWNDPREV) {
+                    Ok(a) if !a.is_invalid() => {
+                        slipped = !topmost(a);
+                        w = a;
+                    }
+                    _ => break,
+                }
+            }
+            if slipped {
+                let _ = SetWindowPos(h, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+            }
+        }
+    }
+}
+
+/// Another window came to the front: the moment the overlay may have been pushed under it.
+unsafe extern "system" fn foreground_changed(_: HWINEVENTHOOK, _: u32, _: HWND, _: i32, _: i32, _: u32, _: u32) {
+    keep_on_top();
+}
+
 // ---------- event plumbing ----------
 
 /// Runs `ev` through the app, or queues it when the app is busy (a Win32 call inside the app sent a message).
@@ -958,6 +1006,10 @@ unsafe extern "system" fn main_proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -
             let _ = KillTimer(Some(h), TIMER_ID);
             FRAME_ARMED.with(|a| a.set(false));
             dispatch(Ev::Timer);
+            LRESULT(0)
+        }
+        WM_TIMER if wp.0 == TOPMOST_TIMER_ID => {
+            keep_on_top();
             LRESULT(0)
         }
         WM_WAKE => {
@@ -1248,6 +1300,12 @@ pub fn run(fetcher: Fetcher) {
         MAIN.with(|m| m.set(main.0 as isize));
         TASKBAR_CREATED.with(|t| t.set(RegisterWindowMessageW(w!("TaskbarCreated"))));
         let _ = RegisterHotKey(Some(main), HOTKEY_ID, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, 'Q' as u32);
+        // Keep the overlay above other windows for as long as it runs: check whenever another window takes the
+        // front, and every couple of seconds for z-order changes that come without one.
+        SetTimer(Some(main), TOPMOST_TIMER_ID, TOPMOST_CHECK_MS, None);
+        const EVENT_SYSTEM_FOREGROUND: u32 = 0x0003;
+        const WINEVENT_OUTOFCONTEXT: u32 = 0x0000;
+        let _ = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, None, Some(foreground_changed), 0, 0, WINEVENT_OUTOFCONTEXT);
 
         let main_ptr = main.0 as isize;
         let waker: crate::app::Waker = Arc::new(move || {
