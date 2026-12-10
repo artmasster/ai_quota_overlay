@@ -1,7 +1,7 @@
 //! Quota data shared by the fetchers and the UI.
 use serde::{Deserialize, Serialize};
 
-pub const SERVICES: [Svc; 4] = [Svc::Claude, Svc::Codex, Svc::Cursor, Svc::Copilot];
+pub const SERVICES: [Svc; 5] = [Svc::Claude, Svc::Codex, Svc::Cursor, Svc::Copilot, Svc::Antigravity];
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum Svc {
@@ -11,6 +11,8 @@ pub enum Svc {
     Cursor,
     /// GitHub Copilot.
     Copilot,
+    /// Google Antigravity (via local `agy` CLI).
+    Antigravity,
 }
 
 impl Svc {
@@ -20,6 +22,7 @@ impl Svc {
             Svc::Codex => "codex",
             Svc::Cursor => "cursor",
             Svc::Copilot => "copilot",
+            Svc::Antigravity => "antigravity",
         }
     }
     pub fn name(self) -> &'static str {
@@ -28,6 +31,7 @@ impl Svc {
             Svc::Codex => "Codex",
             Svc::Cursor => "Cursor",
             Svc::Copilot => "Copilot",
+            Svc::Antigravity => "Antigravity",
         }
     }
 

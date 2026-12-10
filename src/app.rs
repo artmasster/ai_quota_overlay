@@ -37,7 +37,7 @@ const SLOW_POLL: Duration = Duration::from_secs(5 * 60);
 /// How often an account of `s` is checked while the overlay is on screen.
 fn every(s: Svc) -> Duration {
     match s {
-        Svc::Claude | Svc::Copilot => SLOW_POLL,
+        Svc::Claude | Svc::Copilot | Svc::Antigravity => SLOW_POLL,
         Svc::Codex | Svc::Cursor => POLL,
     }
 }
@@ -221,7 +221,9 @@ struct Cool {
 
 /// An error the user has to fix (log in again): shown as is, never hidden behind old numbers.
 fn needs_login(e: &QErr) -> bool {
-    e.code.ends_with("Expired") || e.code.ends_with("ExpiredKeychain")
+    e.code.ends_with("Expired")
+        || e.code.ends_with("ExpiredKeychain")
+        || matches!(e.code.as_str(), "agyNotFound" | "agyNotLoggedIn" | "agyApiKey")
 }
 
 /// The line under the app window's Services heading after a sign-in: what happened, and whether it went wrong.
@@ -868,7 +870,9 @@ impl App {
             waker();
         }) {
             Ok(p) => {
-                h.open_url(&p.url);
+                if !p.url.is_empty() {
+                    h.open_url(&p.url);
+                }
                 self.login = Some(p);
                 self.note = None;
             }
@@ -886,7 +890,12 @@ impl App {
             // Stored whichever sign-in it was: check it.
             Ok(id) => {
                 let who = crate::quota::store::get(&id).map(|s| s.email).unwrap_or_default();
-                self.note = Some(Note { text: i18n::signed_in(self.lang(), svc.name(), &who), bad: false });
+                let text = if svc == Svc::Antigravity {
+                    i18n::agy_connected(self.lang())
+                } else {
+                    i18n::signed_in(self.lang(), svc.name(), &who)
+                };
+                self.note = Some(Note { text, bad: false });
                 self.cooling.remove(&id);
                 if self.settings.services.remove(&id).is_some() {
                     self.save();

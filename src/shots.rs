@@ -82,6 +82,15 @@ pub fn demo_two(now: i64) -> Snapshot {
     d.accts.insert(1, (Acct { id: WORK.into(), svc: Svc::Claude, who: "work@example.com".into() }, work));
     let premium = Win { id: "premium_interactions".into(), name: Some("Premium".into()), used_percent: Some(37.0), resets_at: Some(now + 3 * D), ..Win::default() };
     d.accts.push((Acct { id: "copilot-2c9e11".into(), svc: Svc::Copilot, who: "octo-me".into() }, Quota { ok: true, plan: "pro".into(), windows: vec![premium], ..Quota::default() }));
+    let agy_wins = vec![
+        Win { id: "gemini-5h".into(), span: Some(5.0 * 3600.0), name: Some("Gemini".into()), used_percent: Some(32.0), resets_at: Some(now + (4.8 * H as f64) as i64), ..Win::default() },
+        Win { id: "gemini-weekly".into(), span: Some(168.0 * 3600.0), name: Some("Gemini".into()), used_percent: Some(9.0), resets_at: Some(now + (6.9 * D as f64) as i64), ..Win::default() },
+        Win { id: "3p-5h".into(), span: Some(5.0 * 3600.0), name: Some("Claude/GPT".into()), used_percent: Some(0.0), ..Win::default() },
+    ];
+    d.accts.push((
+        Acct { id: "antigravity-9a4e10".into(), svc: Svc::Antigravity, who: "agy CLI".into() },
+        Quota { ok: true, windows: agy_wins, ..Quota::default() },
+    ));
     d
 }
 
@@ -246,6 +255,8 @@ pub fn app_window(dir: &Path, fonts: &mut Fonts, now: i64) -> std::io::Result<()
             ("settings-waiting", Lang::Th, waiting, None),
             // GitHub's device sign-in, its code on screen.
             ("settings-copilot", Lang::En, demo(now - 2000), Some(Svc::Copilot)),
+            // Antigravity local CLI install guide.
+            ("settings-antigravity", Lang::Th, demo(now - 2000), Some(Svc::Antigravity)),
         ]);
     }
     for (name, lang, data, login) in shots {
@@ -267,7 +278,7 @@ pub fn app_window(dir: &Path, fonts: &mut Fonts, now: i64) -> std::io::Result<()
             update: View {
                 phase: Phase::Available,
                 current: env!("CARGO_PKG_VERSION").into(),
-                version: Some("2.2.0".into()),
+                version: Some("2.3.0".into()),
                 percent: 0,
                 manual: false,
                 error: None,
@@ -276,7 +287,11 @@ pub fn app_window(dir: &Path, fonts: &mut Fonts, now: i64) -> std::io::Result<()
             },
             version: env!("CARGO_PKG_VERSION").into(),
             login,
-            login_code: (login == Some(Svc::Copilot)).then(|| "B7C2-9F4D".to_string()),
+            login_code: match login {
+                Some(Svc::Copilot) => Some("B7C2-9F4D".to_string()),
+                Some(Svc::Antigravity) => Some(crate::quota::antigravity::install_cmd().to_string()),
+                _ => None,
+            },
             note: None,
         };
         let (w, h) = (crate::ui::app_window::SIZE.0 as f32, crate::ui::app_window::SIZE.1 as f32);

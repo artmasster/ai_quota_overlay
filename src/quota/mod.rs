@@ -3,6 +3,7 @@
 //! that other apps keep on this machine are not used.
 #![allow(dead_code)]
 
+pub(crate) mod antigravity;
 mod claude;
 mod codex;
 mod copilot;
@@ -291,6 +292,7 @@ fn fetch_one(a: &Acct) -> Quota {
         Svc::Codex => codex::fetch(&a.id),
         Svc::Cursor => cursor::fetch(&a.id),
         Svc::Copilot => copilot::fetch(&a.id),
+        Svc::Antigravity => antigravity::fetch(&a.id),
     })
 }
 

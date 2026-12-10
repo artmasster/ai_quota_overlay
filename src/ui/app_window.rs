@@ -1236,28 +1236,32 @@ impl AppWin {
             let ts = Style::new(12.5, 600, TEXT, 1.4);
             let hs = Style::new(11.5, 400, MUTED, 1.4);
             let bs = Style::new(12.0, 500, TEXT, 1.4);
-            // GitHub: a code to type on its page (copied for the user once it comes); the others: the page itself.
+            // GitHub: a code to type on its page; Antigravity: local `agy` CLI check / install command; others: URL.
             let device = svc == Svc::Copilot;
-            let copy = match (self.copied.is_some(), device) {
-                (true, _) => s.s.copied,
-                (false, true) => s.s.copy_code,
-                (false, false) => s.s.copy_link,
+            let cli = svc == Svc::Antigravity;
+            let copy = match (self.copied.is_some(), device, cli) {
+                (true, _, _) => s.s.copied,
+                (false, true, _) => s.s.copy_code,
+                (false, false, true) => s.s.copy_cmd,
+                (false, false, false) => s.s.copy_link,
             };
             let mut buttons = vec![(copy, Hit::CopyLink), (s.s.cancel, Hit::CancelLogin)];
-            if device && ctx.login_code.is_none() {
+            if (device || cli) && ctx.login_code.is_none() {
                 buttons.remove(0);
             }
             let bws: Vec<f32> = buttons.iter().map(|(l, _)| f.width(l, &bs) + 24.0).collect();
             let all_w = bws.iter().sum::<f32>() + 8.0 * (bws.len() as f32 - 1.0);
             let tx = x + 14.0 + 8.0 + 10.0;
             let text_w = (x + w - 14.0 - all_w - 14.0 - tx).max(40.0);
-            let (title, hint) = match (device, &ctx.login_code) {
-                (true, Some(code)) => (i18n::enter_code(ctx.lang, code), s.s.code_hint),
-                (true, None) => (s.s.getting_code.to_string(), s.s.other_account),
-                (false, _) => (i18n::waiting(ctx.lang, svc.name()), s.s.other_account),
+            let (title, hint) = match (device, cli, &ctx.login_code) {
+                (true, _, Some(code)) => (i18n::enter_code(ctx.lang, code), s.s.code_hint.to_string()),
+                (true, _, None) => (s.s.getting_code.to_string(), s.s.other_account.to_string()),
+                (_, true, Some(cmd)) => (s.s.agy_install_title.to_string(), i18n::agy_install_hint(ctx.lang, cmd)),
+                (_, true, None) => (s.s.agy_checking.to_string(), s.s.agy_limit_note.to_string()),
+                (false, false, _) => (i18n::waiting(ctx.lang, svc.name()), s.s.other_account.to_string()),
             };
             let th = f.lay(&title, &ts, Some(text_w)).h;
-            let hh = f.lay(hint, &hs, Some(text_w)).h;
+            let hh = f.lay(&hint, &hs, Some(text_w)).h;
             let bh = bs.lh + 12.0;
             let h = 12.0 + (th + 2.0 + hh).max(bh) + 12.0;
             let r = R::new(x, y, w, h);
@@ -1266,7 +1270,7 @@ impl AppWin {
             c.glow_circle(x + 14.0 + 4.0, y + 12.0 + ts.lh / 2.0, 4.0, 0.0, 6.0, 0.0, col);
             c.fill_circle(x + 14.0 + 4.0, y + 12.0 + ts.lh / 2.0, 4.0, col);
             f.draw(c, tx, y + 12.0, &title, &ts, Some(text_w), 0.0);
-            f.draw(c, tx, y + 12.0 + th + 2.0, hint, &hs, Some(text_w), 0.0);
+            f.draw(c, tx, y + 12.0 + th + 2.0, &hint, &hs, Some(text_w), 0.0);
             let mut bx = x + w - 14.0 - all_w;
             for ((label, hit), bw) in buttons.into_iter().zip(bws) {
                 let b = R::new(bx, y + h / 2.0 - bh / 2.0, bw, bh);
@@ -1317,7 +1321,10 @@ impl AppWin {
         }
         // Old numbers kept through "too many requests": nothing is wrong, the app just waits before asking again.
         let waiting = r.as_ref().filter(|q| q.ok && q.rate_limited());
-        let expired = r.as_ref().and_then(|q| q.error.as_ref()).filter(|e| e.code == "appExpired");
+        let expired = r
+            .as_ref()
+            .and_then(|q| q.error.as_ref())
+            .filter(|e| matches!(e.code.as_str(), "appExpired" | "agyNotFound" | "agyNotLoggedIn"));
         let body = if let Some(e) = expired {
             Body::SignIn(i18n::error_text(e, ctx.lang))
         } else if !wins.is_empty() {
@@ -1334,6 +1341,8 @@ impl AppWin {
         } else {
             Body::Note((if on { s.s.windows_pending } else { s.s.windows_off }).to_string(), false)
         };
+        // Antigravity reads from the local `agy` CLI (1 account only): keep that limitation visible on its card.
+        let cli_note = (svc == Svc::Antigravity).then_some(s.s.agy_limit_note);
         // Chip sizes and wrapping.
         let chip_h = chip_st.lh + 8.0 + 2.0;
         let mut chips: Vec<(R, Win, String, Option<(String, Rgba)>)> = Vec::new();
@@ -1360,6 +1369,10 @@ impl AppWin {
                 }
                 body_h = cy + chip_h;
             }
+        }
+        let cli_note_y = body_h + 8.0;
+        if let Some(t) = cli_note {
+            body_h = cli_note_y + f.lay(t, &note, Some(body_w)).h;
         }
         // .svc-head: the name + status block (36 px) is taller than the 32 px logo.
         // .svc-head: the name, then .status, an inline-flex box sitting on a 13 px / 1.4 line. Its baseline is its
@@ -1445,7 +1458,12 @@ impl AppWin {
             let hit = Hit::SignOut(a.id.clone());
             let sure = self.sure.as_ref().is_some_and(|(id, _)| *id == a.id);
             let bs = Style::new(12.0, 500, if sure { BAD } else { MUTED }, 1.4);
-            let label = if sure { s.s.sure } else { s.s.sign_out };
+            let label = match (svc == Svc::Antigravity, sure) {
+                (true, true) => s.s.sure_remove,
+                (true, false) => s.s.remove,
+                (false, true) => s.s.sure,
+                (false, false) => s.s.sign_out,
+            };
             let bw = f.width(label, &bs) + 22.0;
             let bh = bs.lh + 10.0;
             let b = R::new(sw_x - 12.0 - bw, mid - bh / 2.0, bw, bh);
@@ -1481,11 +1499,12 @@ impl AppWin {
                 let th = f.draw(c, body_x, by, &t, &note.color(WARN), Some(body_w), 0.0).h;
                 let hit = Hit::SignIn(svc, a.id.clone());
                 let hv = self.hov(&hit);
-                let bw = f.width(s.s.sign_in, &btn_st) + 28.0;
+                let btn_label = if svc == Svc::Antigravity { s.s.connect } else { s.s.sign_in };
+                let bw = f.width(btn_label, &btn_st) + 28.0;
                 let b = R::new(body_x, by + th + 8.0, bw, btn_h);
                 c.shadow(b, 8.0, 0.0, 2.0, 10.0, 0.0, col.pct(0.3));
                 c.layer_in(b, 1.0, Filter { grayscale: 0.0, brightness: 1.0 + 0.12 * hv }, |c| c.fill_rr(b, 8.0, col));
-                f.draw(c, b.x + 14.0, b.cy() - btn_st.lh / 2.0, s.s.sign_in, &btn_st, None, 0.0);
+                f.draw(c, b.x + 14.0, b.cy() - btn_st.lh / 2.0, btn_label, &btn_st, None, 0.0);
                 self.hits.push((b, hit));
             }
             Body::Chips(line) => {
@@ -1529,6 +1548,9 @@ impl AppWin {
                     }
                 }
             }
+        }
+        if let Some(t) = cli_note {
+            f.draw(c, body_x, by + cli_note_y, t, &note, Some(body_w), 0.0);
         }
         total
     }

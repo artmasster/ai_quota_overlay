@@ -11,13 +11,14 @@ use std::time::{Duration, Instant};
 use sha2::{Digest, Sha256};
 
 use super::store::{self, Saved};
-use super::{b64url, claude, codex, copilot, cursor, describe, random, FetchErr, Res};
+use super::{antigravity, b64url, claude, codex, copilot, cursor, describe, random, FetchErr, Res};
 use crate::i18n::{self, Lang};
 use crate::model::Svc;
 
 /// How long a sign-in waits for the browser.
 const WAIT: Duration = Duration::from_secs(10 * 60);
 const CURSOR_POLL: Duration = Duration::from_millis(1500);
+const AGY_POLL: Duration = Duration::from_secs(2);
 
 /// A sign-in under way; dropping it gives up on it.
 pub struct Pending {
@@ -94,6 +95,15 @@ pub fn start(svc: Svc, lang: Lang, notify: impl Fn(Event) + Send + 'static) -> R
             });
             copilot::VERIFY_URL.to_string()
         }
+        Svc::Antigravity => {
+            // Reads the local Antigravity CLI (`agy usage --json`); if `agy` isn't installed yet, shows the
+            // one-line install command (copied to clipboard) and connects automatically once it appears.
+            std::thread::spawn(move || {
+                let o = poll_antigravity(&notify, &c, until, lang);
+                notify(Event::Done(o))
+            });
+            String::new()
+        }
     };
     Ok(Pending { svc, url, cancel })
 }
@@ -108,6 +118,29 @@ fn wait(d: Duration, cancel: &AtomicBool) -> bool {
         std::thread::sleep(Duration::from_millis(100));
     }
     !cancel.load(Ordering::Relaxed)
+}
+
+/// Local Antigravity CLI (`agy`): connects immediately if installed and signed in; otherwise emits the install
+/// command (auto-copied to clipboard) and watches for `agy` to appear on disk so the user doesn't have to retry.
+fn poll_antigravity(notify: &dyn Fn(Event), cancel: &AtomicBool, until: Instant, lang: Lang) -> Outcome {
+    if antigravity::find_agy().is_some() {
+        return store_it(antigravity::connect(), lang).map_err(Some);
+    }
+    notify(Event::Code(antigravity::install_cmd().to_string()));
+    while Instant::now() < until {
+        if !wait(AGY_POLL, cancel) {
+            return Err(None);
+        }
+        if antigravity::find_agy().is_none() {
+            continue;
+        }
+        // Give the installer a moment to finish writing/unblocking the binary before running it.
+        if !wait(Duration::from_millis(800), cancel) {
+            return Err(None);
+        }
+        return store_it(antigravity::connect(), lang).map_err(Some);
+    }
+    Err(Some(describe(&FetchErr::Quota(crate::model::QErr::code("agyNotFound")), lang)))
 }
 
 /// GitHub's device sign-in: get a code, show it, then ask until the user has typed it on github.com.

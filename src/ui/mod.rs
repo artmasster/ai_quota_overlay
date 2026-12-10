@@ -29,6 +29,7 @@ pub fn svc_color(s: Svc) -> Rgba {
         Svc::Codex => Rgba::hex(0x10a37f),
         Svc::Cursor => Rgba::hex(0xa5b4fc),
         Svc::Copilot => Rgba::hex(0x58a6ff),
+        Svc::Antigravity => Rgba::hex(0x22d3ee),
     }
 }
 

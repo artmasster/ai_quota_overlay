@@ -113,16 +113,24 @@ pub struct Set {
     pub no_accounts: &'static str,
     pub no_accounts_hint: &'static str,
     pub sign_in: &'static str,
+    pub connect: &'static str,
     pub sign_out: &'static str,
+    pub remove: &'static str,
     /// The sign-out button after one click: a second click signs out.
     pub sure: &'static str,
+    pub sure_remove: &'static str,
     pub cancel: &'static str,
     pub copy_link: &'static str,
     pub copy_code: &'static str,
+    pub copy_cmd: &'static str,
     pub copied: &'static str,
     /// GitHub's device sign-in: before the code comes, and under it.
     pub getting_code: &'static str,
     pub code_hint: &'static str,
+    /// Local Antigravity CLI (`agy`) setup and limitation notes.
+    pub agy_checking: &'static str,
+    pub agy_install_title: &'static str,
+    pub agy_limit_note: &'static str,
     /// Under the "finish in your browser" line.
     pub other_account: &'static str,
     pub refresh: &'static str,
@@ -204,14 +212,21 @@ pub static EN: S = S {
         no_accounts: "No accounts yet",
         no_accounts_hint: "Sign in with a button above — it opens in your browser. A service can have more than one account.",
         sign_in: "Sign in",
+        connect: "Reconnect",
         sign_out: "Sign out",
+        remove: "Remove",
         sure: "Sign out?",
+        sure_remove: "Remove?",
         cancel: "Cancel",
         copy_link: "Copy link",
         copy_code: "Copy code",
+        copy_cmd: "Copy command",
         copied: "Copied",
         getting_code: "Getting a sign-in code from GitHub…",
         code_hint: "It's on your clipboard already: paste it on the GitHub page and authorize.",
+        agy_checking: "Connecting to local Antigravity CLI (agy)…",
+        agy_install_title: "Install Antigravity CLI (agy) to connect",
+        agy_limit_note: "Reads via local agy CLI · 1 account only (follows Antigravity App/CLI sign-in)",
         other_account: "Signed in there with another account? Sign out of it first, or open the link in a private window.",
         refresh: "Refresh now",
         snap: "Snap to corner",
@@ -293,14 +308,21 @@ pub static TH: S = S {
         no_accounts: "ยังไม่มีบัญชี",
         no_accounts_hint: "กดปุ่มด้านบนเพื่อ login ผ่านเบราว์เซอร์ บริการเดียวเพิ่มได้หลายบัญชี",
         sign_in: "login",
+        connect: "เชื่อมต่อใหม่",
         sign_out: "ออกจากระบบ",
+        remove: "นำออก",
         sure: "ยืนยันออก?",
+        sure_remove: "ยืนยันลบ?",
         cancel: "ยกเลิก",
         copy_link: "คัดลอกลิงก์",
         copy_code: "คัดลอกโค้ด",
+        copy_cmd: "คัดลอกคำสั่ง",
         copied: "คัดลอกแล้ว",
         getting_code: "กำลังขอโค้ด login จาก GitHub…",
         code_hint: "คัดลอกโค้ดไว้ให้แล้ว วางในหน้า GitHub แล้วกดอนุญาต",
+        agy_checking: "กำลังเชื่อมต่อ Antigravity CLI (agy) บนเครื่อง…",
+        agy_install_title: "ติดตั้ง Antigravity CLI (agy) เพื่อเชื่อมต่อ",
+        agy_limit_note: "ดึงผ่าน agy CLI บนเครื่อง · รองรับ 1 บัญชี (ตามบัญชีที่ login ในแอป/CLI)",
         other_account: "ถ้าเบราว์เซอร์ login บัญชีอื่นค้างอยู่ ให้ออกจากระบบก่อน หรือเปิดลิงก์ในหน้าต่างส่วนตัว",
         refresh: "รีเฟรชตอนนี้",
         snap: "กลับไปมุมจอ",
@@ -457,6 +479,19 @@ pub fn retry_at(l: Lang, time: &str, manual: bool) -> String {
 }
 // ---------- signing in ----------
 
+pub fn agy_install_hint(l: Lang, cmd: &str) -> String {
+    let shell = if cfg!(windows) { "PowerShell" } else { "Terminal" };
+    match l {
+        Lang::En => format!("Copied to clipboard — run in {shell}: {cmd} · Connects automatically once installed. Limitation: 1 local account only (follows Antigravity App/CLI sign-in)."),
+        Lang::Th => format!("คัดลอกคำสั่งไว้ให้แล้ว รันใน {shell}: {cmd} · จะเชื่อมให้อัตโนมัติเมื่อติดตั้งเสร็จ (ข้อจำกัด: รองรับ 1 บัญชีตาม Antigravity บนเครื่อง)"),
+    }
+}
+pub fn agy_connected(l: Lang) -> String {
+    match l {
+        Lang::En => "Connected to Antigravity via local agy CLI (1 account only — follows Antigravity App/CLI sign-in)".into(),
+        Lang::Th => "เชื่อมต่อ Antigravity แล้วผ่าน agy CLI บนเครื่อง (รองรับ 1 บัญชีตามที่ login ในแอป/CLI)".into(),
+    }
+}
 pub fn enter_code(l: Lang, code: &str) -> String {
     match l {
         Lang::En => format!("Enter {code} on the GitHub page"),
@@ -555,12 +590,22 @@ pub fn error_text(e: &QErr, l: Lang) -> String {
         (Lang::En, "status") => format!("{service} returned {status}"),
         (Lang::En, "appExpired") => "Login expired — sign in again in Settings".into(),
         (Lang::En, "noCopilot") => "This GitHub account has no Copilot".into(),
+        (Lang::En, "agyNotFound") => "Antigravity CLI (agy) not found — install agy CLI first".into(),
+        (Lang::En, "agyUpdate") => "Antigravity CLI is too old — run \"agy update\" (needs v1.5.22+)".into(),
+        (Lang::En, "agyApiKey") => "Quota check isn't available with a Gemini API key — sign in with a Google account in Antigravity".into(),
+        (Lang::En, "agyNotLoggedIn") => "Not signed in to Antigravity — sign in via Antigravity App or run \"agy\"".into(),
+        (Lang::En, "agyTimeout") => "Antigravity CLI (agy) took too long to answer".into(),
         (Lang::En, _) => format!("Error: {message}"),
         (Lang::Th, "offline") => "ต่ออินเทอร์เน็ตไม่ได้".into(),
         (Lang::Th, "rateLimited") => "ถูกจำกัดการเช็ค (429) รอสักครู่".into(),
         (Lang::Th, "status") => format!("{service} ตอบ {status}"),
         (Lang::Th, "appExpired") => "login หมดอายุ — login ใหม่ในหน้าตั้งค่า".into(),
         (Lang::Th, "noCopilot") => "บัญชี GitHub นี้ไม่มี Copilot".into(),
+        (Lang::Th, "agyNotFound") => "ไม่พบ Antigravity CLI (agy) — ติดตั้ง agy CLI ก่อน".into(),
+        (Lang::Th, "agyUpdate") => "Antigravity CLI เวอร์ชันเก่าเกินไป — รัน \"agy update\" (ต้อง v1.5.22+)".into(),
+        (Lang::Th, "agyApiKey") => "เช็คโควต้าไม่ได้เมื่อใช้ Gemini API key — ต้อง login ด้วยบัญชี Google ใน Antigravity".into(),
+        (Lang::Th, "agyNotLoggedIn") => "ยังไม่ได้ login Antigravity — ให้ login ในแอป Antigravity หรือรัน \"agy\"".into(),
+        (Lang::Th, "agyTimeout") => "Antigravity CLI (agy) ตอบช้าเกินไป".into(),
         (Lang::Th, _) => format!("ผิดพลาด: {message}"),
     }
 }

@@ -4,7 +4,7 @@
 </h1>
 
 <p align="center">
-  Tiny always-on-top rings that show how much of your Claude, Codex, Cursor and Copilot quota is left, and when it resets.
+  Tiny always-on-top rings that show how much of your Claude, Codex, Cursor, Copilot and Antigravity quota is left, and when it resets.
 </p>
 
 <p align="center">
@@ -72,8 +72,8 @@ ring per window on your screen, so you can see how much is left and how long unt
 
 ## Get started
 
-Right-click the overlay (or click `⋯`) to open the app window → **Services** → press **+ Claude**, **+ Codex**, **+ Cursor** or **+ Copilot**
-and sign in in your browser. The rings appear as soon as you are done. Press the same button again to add another account.
+Right-click the overlay (or click `⋯`) to open the app window → **Services** → press **+ Claude**, **+ Codex**, **+ Cursor**, **+ Copilot** or **+ Antigravity**.
+For browser-signed services, finish signing in in your browser (press the same button again to add another account). For Antigravity, the app reads your local `agy` CLI directly.
 
 | Service | Sign in with | What it counts |
 |---|---|---|
@@ -81,6 +81,13 @@ and sign in in your browser. The rings appear as soon as you are done. Press the
 | <img alt="Codex" src="https://img.shields.io/badge/-Codex-10a37f?style=flat-square"> | A ChatGPT account | 5-hour · 7-day windows · credits |
 | <img alt="Cursor" src="https://img.shields.io/badge/-Cursor-a5b4fc?style=flat-square"> | A Cursor account | The billing period |
 | <img alt="Copilot" src="https://img.shields.io/badge/-Copilot-58a6ff?style=flat-square"> | A GitHub account (the app copies the code for you; paste it on GitHub's page) | Monthly premium requests |
+| <img alt="Antigravity" src="https://img.shields.io/badge/-Antigravity-22d3ee?style=flat-square"> | Local `agy` CLI (`v1.5.22+`, shares Antigravity App sign-in) | Gemini & Claude/GPT 5-hour · 7-day windows |
+
+> [!NOTE]
+> **Antigravity limitations:** To stay within Google's official terms and avoid account suspension risks, Antigravity quota is read via the official `agy usage --json` CLI command instead of direct OAuth.
+> - Requires **Antigravity CLI (`agy` v1.5.22+)** on this computer (clicking **+ Antigravity** copies the one-line install command and connects automatically once installed — no `PATH` restart needed).
+> - Tracks **1 local account only** (follows whichever Google account is signed in to Antigravity App / CLI; multiple accounts per service are not supported for Antigravity).
+> - Not available when signed in with a Gemini API key (Google account sign-in required).
 
 <p align="center">
   <img src="docs/settings-en.png" alt="The app window: services, accounts and overlay settings" width="820">
@@ -93,7 +100,7 @@ and sign in in your browser. The rings appear as soon as you are done. Press the
 - ⏱️ **The small inner ring** in the details is the time left in the window. Put it next to the quota left (the outer ring) and you can see at once whether you are using it too fast, or how much you have to spare
 - ☑️ **Choose** which accounts and which windows (5 hours / 7 days / Opus / billing period …) appear on the overlay · drag accounts to reorder them
 - 🖱️ **Put it anywhere**, on any monitor · horizontal or vertical · 3 sizes · adjustable opacity
-- ⚡ **Fresh but polite**: checks every minute (Claude and Copilot every 5 minutes). When a service says "too many requests", the last numbers stay up
+- ⚡ **Fresh but polite**: checks every minute (Claude, Copilot and Antigravity every 5 minutes). When a service says "too many requests", the last numbers stay up
 - 📶 Internet status *(optional)* · ⬆️ updates inside the app · 🌐 English / ไทย
 
 ## How to use it
@@ -145,6 +152,9 @@ Uninstall: Windows → **Settings → Apps** · macOS: delete the app · Linux: 
 Data lives in `%APPDATA%\Ai Quota Overlay` · `~/Library/Application Support/Ai Quota Overlay` · `~/.config/Ai Quota Overlay`
 
 ## What's new
+
+**2.2.0**
+- Added **Google Antigravity** (via the official local `agy` CLI `v1.5.22+` — 1 local account, shares sign-in with Antigravity App; auto-copies the install command and connects automatically once installed)
 
 **2.1.2**
 - Fixed the reset row in the details running its two sides together when the text is long
