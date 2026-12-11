@@ -77,10 +77,17 @@ fn default_paths() -> Vec<PathBuf> {
 }
 
 /// Spawns `bin usage --json` without flashing a console window on Windows, returning `(exit_code, stdout, stderr)`.
+///
+/// `AGY_CLI_DISABLE_AUTO_UPDATE=true` stops `agy` from spawning its detached `--bg-updater` child (which otherwise
+/// runs `agy --version` without `CREATE_NO_WINDOW` and briefly flashes a terminal window on Windows).
 fn run_agy(bin: &Path) -> Res<(Option<i32>, Vec<u8>, Vec<u8>)> {
     crate::http::log_request("CLI", "agy usage --json");
     let mut cmd = Command::new(bin);
-    cmd.args(["usage", "--json"]).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    cmd.args(["usage", "--json"])
+        .env("AGY_CLI_DISABLE_AUTO_UPDATE", "true")
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
