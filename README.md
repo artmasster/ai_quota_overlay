@@ -153,6 +153,9 @@ Data lives in `%APPDATA%\Ai Quota Overlay` · `~/Library/Application Support/Ai 
 
 ## What's new
 
+**2.2.2**
+- The app checks your quota as soon as you sign in again. The expired sign-in message clears while the check runs, even if a previous check is still finishing.
+
 **2.2.0**
 - Added **Google Antigravity** (via the official local `agy` CLI `v1.5.22+` — 1 local account, shares sign-in with Antigravity App; auto-copies the install command and connects automatically once installed)
 

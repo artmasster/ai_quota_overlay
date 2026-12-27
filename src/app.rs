@@ -254,10 +254,11 @@ pub struct App {
     refreshing: bool,
     /// Check again as soon as the check under way is back (an account was just signed in).
     refresh_again: bool,
-    /// When each account was last checked; the ones left out of the check under way as not due yet (`every`) keep
-    /// their numbers; the next check takes every account (a refresh by hand, waking up).
+    /// When each account was last checked with its current login.
     checked: HashMap<String, Instant>,
+    /// Accounts to keep unchanged in this batch (not due yet, or signed in while it was running).
     resting: HashSet<String>,
+    /// The next check takes every account (a refresh by hand, waking up).
     check_all: bool,
     /// By account id.
     cooling: HashMap<String, Cool>,
@@ -670,9 +671,13 @@ impl App {
         });
     }
 
-    /// Checks now, or right after the check under way (which may have started before what changed).
-    fn refresh_soon(&mut self) {
+    /// Signing in again keeps the account id. The old session's poll time and backoff no longer apply.
+    fn refresh_after_login(&mut self, id: String) {
+        self.checked.remove(&id);
+        self.cooling.remove(&id);
         if self.refreshing {
+            // Ignore the old result so it cannot put this account back on a timer before the queued check.
+            self.resting.insert(id);
             self.refresh_again = true;
         } else {
             self.refresh(true);
@@ -711,6 +716,25 @@ impl App {
         // In the order the user has now (a check that started before a drag and drop came back in the old one).
         let order: Vec<String> = crate::quota::store::list().into_iter().map(|s| s.id).collect();
         fresh.accts.sort_by_key(|(a, _)| order.iter().position(|id| *id == a.id).unwrap_or(usize::MAX));
+        if self.apply_quota(fresh) {
+            crate::cache::save(&self.good);
+        }
+        self.remember_windows();
+        self.dirty_card = true;
+        self.dirty_panel = self.selected.is_some();
+        if let Some(a) = &mut self.app_win {
+            a.refresh_spin = false;
+            a.dirty = true;
+        }
+        self.update_tooltip(h);
+        if let Ok(path) = std::env::var("QUOTA_OVERLAY_SNAPSHOT") {
+            self.flush(h);
+            self.snapshot(h, &path);
+        }
+    }
+
+    /// Merge the completed check and start any queued check. Returns whether the cache needs saving.
+    fn apply_quota(&mut self, mut fresh: Snapshot) -> bool {
         let now = now_ms();
         let started = now - self.last_fetch.map(|t| t.elapsed().as_millis() as i64).unwrap_or(0);
         let fetched_at = fresh.fetched_at;
@@ -723,10 +747,7 @@ impl App {
                 continue;
             }
             if self.resting.contains(id) {
-                // Not due this time: as it was.
-                if let Some(prev) = self.last.as_ref().and_then(|l| l.get(id)) {
-                    *q = prev.clone();
-                }
+                *q = self.last.as_ref().and_then(|l| l.get(id)).cloned().unwrap_or_else(Quota::disabled);
                 continue;
             }
             if !q.disabled {
@@ -756,26 +777,12 @@ impl App {
             }
             *q = self.failed(id, err, now);
         }
-        if store {
-            crate::cache::save(&self.good);
-        }
         self.last = Some(fresh);
         self.refreshing = false;
         if std::mem::take(&mut self.refresh_again) {
             self.refresh(true);
         }
-        self.remember_windows();
-        self.dirty_card = true;
-        self.dirty_panel = self.selected.is_some();
-        if let Some(a) = &mut self.app_win {
-            a.refresh_spin = false;
-            a.dirty = true;
-        }
-        self.update_tooltip(h);
-        if let Ok(path) = std::env::var("QUOTA_OVERLAY_SNAPSHOT") {
-            self.flush(h);
-            self.snapshot(h, &path);
-        }
+        store
     }
 
     /// Remember each account's windows, so the app window can still list them while it's switched off or offline.
@@ -896,11 +903,10 @@ impl App {
                     i18n::signed_in(self.lang(), svc.name(), &who)
                 };
                 self.note = Some(Note { text, bad: false });
-                self.cooling.remove(&id);
                 if self.settings.services.remove(&id).is_some() {
                     self.save();
                 }
-                self.refresh_soon();
+                self.refresh_after_login(id);
             }
             Err(Some(e)) if current => self.note = Some(Note { text: i18n::login_failed(self.lang(), &e), bad: true }),
             Err(_) => {}
@@ -1267,13 +1273,22 @@ impl App {
     }
 
     fn app_ctx(&self) -> app_window::Ctx {
+        let mut data = self.last.clone();
+        // Show "checking" instead of inviting another sign-in while the new session's first check runs.
+        if self.refreshing {
+            for (a, q) in data.iter_mut().flat_map(|s| &mut s.accts) {
+                if q.error.as_ref().is_some_and(needs_login) && !self.checked.contains_key(&a.id) {
+                    *q = Quota::disabled();
+                }
+            }
+        }
         app_window::Ctx {
             lang: self.lang(),
             settings: self.settings.clone(),
             visible: self.visible,
             startup: self.startup,
             startup_failed: self.startup_failed,
-            data: self.last.clone(),
+            data,
             net: if self.settings.network { self.net } else { None },
             update: self.updater.view(self.settings.skip_version.as_deref()),
             version: env!("CARGO_PKG_VERSION").to_string(),
@@ -1809,5 +1824,72 @@ fn log_frame(gap: Duration, kind: &str, took: Duration) {
 ", gap.as_secs_f64() * 1000.0, took.as_secs_f64() * 1000.0);
     if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
         let _ = f.write_all(line.as_bytes());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::Acct;
+
+    const LOGIN: &str = "claude-login";
+    const OTHER: &str = "claude-other";
+
+    fn fetch(skip: &HashSet<String>) -> Snapshot {
+        let accts = [LOGIN, OTHER].into_iter().map(|id| {
+            let account = Acct { id: id.into(), svc: Svc::Claude, ..Acct::default() };
+            let result = if skip.contains(id) { Quota::disabled() } else { Quota { ok: true, ..Quota::default() } };
+            (account, result)
+        }).collect();
+        Snapshot { accts, fetched_at: now_ms() }
+    }
+
+    fn expired() -> App {
+        let mut app = App::new(fetch, Arc::new(|| {}));
+        app.settings = Settings::default();
+        app.good.clear();
+        let mut last = fetch(&HashSet::new());
+        last.accts[0].1 = Quota::err(QErr::code("appExpired"));
+        app.last_fetch = Some(Instant::now());
+        app.apply_quota(last);
+        app
+    }
+
+    fn check_next_fetch(app: &mut App) {
+        assert!(app.app_ctx().data.unwrap().get(LOGIN).unwrap().disabled);
+        let Ok(Msg::Quota(next)) = app.rx.recv_timeout(Duration::from_secs(3)) else { panic!("no quota check after login") };
+        assert!(next.get(LOGIN).unwrap().ok);
+        assert!(next.get(OTHER).unwrap().disabled);
+        app.apply_quota(next);
+        assert!(app.last.as_ref().unwrap().accts.iter().all(|(_, q)| q.ok));
+        assert!(!app.refreshing);
+    }
+
+    #[test]
+    fn login_rechecks_only_the_account_that_signed_in_before_poll_is_due() {
+        let mut app = expired();
+        app.on_login(0, Svc::Claude, Ok(LOGIN.into()));
+        check_next_fetch(&mut app);
+    }
+
+    #[test]
+    fn login_during_a_check_discards_the_old_sessions_result_and_rechecks() {
+        let mut app = expired();
+        app.refreshing = true;
+        app.on_login(0, Svc::Claude, Ok(LOGIN.into()));
+        let mut old = fetch(&HashSet::new());
+        old.accts[0].1 = Quota::err(QErr::rate_limited(Some(now_ms() + 60_000)));
+        app.apply_quota(old);
+        assert!(!app.cooling.contains_key(LOGIN));
+        check_next_fetch(&mut app);
+    }
+
+    #[test]
+    fn failed_login_keeps_the_previous_status_and_schedule() {
+        let mut app = expired();
+        app.on_login(0, Svc::Claude, Err(Some("cancelled".into())));
+        assert!(!app.refreshing && !app.refresh_again);
+        assert!(app.checked.contains_key(LOGIN));
+        assert_eq!(app.app_ctx().data.unwrap().get(LOGIN).unwrap().error, Some(QErr::code("appExpired")));
     }
 }
